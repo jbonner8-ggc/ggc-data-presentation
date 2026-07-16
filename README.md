@@ -28,14 +28,6 @@ Open http://localhost:3030
 npm run export
 ```
 
-## Notes
-
-- All dashboard references use **Data Studio**, not Looker Studio
-- GGC does not use Slate — the CRM migration is to **Element451** (AI-native)
-- Social media data (6 channels) is live in Data Studio — not a gap
-- Qlik enrollment data is imported via Excel spreadsheets into Data Studio
-- Gold (`#d4a843`) is used for title accent bars only; green (`#00704a`) is the primary accent
-
 ## Slides
 
 1. Title — From Connected Dashboards to Connected Decisions
