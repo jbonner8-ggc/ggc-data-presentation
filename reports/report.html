@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GGC Data Pipeline Architecture — Digital Communications</title>
+<style>
+  :root {
+    --green: #00704a;
+    --gold: #d4a843;
+    --dark: #1a3c34;
+    --border: #e5e7eb;
+    --text: #333;
+    --muted: #666;
+    --bg: #f9fafb;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--text);
+    background: white;
+    line-height: 1.6;
+  }
+  .container { max-width: 960px; margin: 0 auto; padding: 40px 32px; }
+  header { border-bottom: 3px solid var(--gold); padding-bottom: 24px; margin-bottom: 32px; }
+  header h1 { font-size: 1.75rem; color: var(--dark); }
+  header p { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+  .badge { display: inline-block; padding: 3px 12px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; }
+  .badge-live { background: rgba(34,197,94,0.1); color: #22c55e; }
+  .badge-dev { background: rgba(234,179,8,0.1); color: #eab308; }
+  .badge-mig { background: rgba(59,130,246,0.1); color: #3b82f6; }
+  h2 {
+    font-size: 1.15rem;
+    color: var(--dark);
+    margin: 32px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--border);
+  }
+  h2 span { color: var(--green); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  thead { background: var(--green); color: white; }
+  th { padding: 10px 14px; text-align: left; font-weight: 600; }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tbody tr:nth-child(even) { background: rgba(0,112,74,0.03); }
+  .flow-diagram {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    margin: 24px 0;
+  }
+  .flow-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .flow-box {
+    padding: 10px 18px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+    background: white;
+    min-width: 120px;
+    font-size: 0.82rem;
+  }
+  .flow-box strong { color: var(--dark); display: block; }
+  .flow-box small { color: var(--muted); font-size: 0.7rem; }
+  .flow-hub {
+    padding: 14px 40px;
+    background: var(--green);
+    color: white;
+    border-radius: 8px;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(0,112,74,0.2);
+  }
+  .flow-hub strong { font-size: 1rem; letter-spacing: 0.05em; }
+  .flow-hub small { display: block; opacity: 0.8; font-size: 0.75rem; margin-top: 2px; }
+  .flow-arrow {
+    width: 2px;
+    height: 24px;
+    background: var(--border);
+    position: relative;
+  }
+  .flow-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #999;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .dash-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .dash-box {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    text-align: center;
+    background: white;
+    font-size: 0.75rem;
+  }
+  .dash-box strong { color: var(--dark); }
+  .section-card {
+    padding: 16px 20px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--green);
+    border-radius: 8px;
+    margin-bottom: 12px;
+    background: white;
+  }
+  .section-card h3 { font-size: 0.9rem; color: var(--dark); margin-bottom: 6px; }
+  .section-card p { font-size: 0.82rem; color: var(--muted); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 0.7rem; background: rgba(0,112,74,0.08); color: var(--green); font-weight: 600; margin-right: 4px; margin-top: 4px; }
+  footer {
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 0.75rem;
+    color: #999;
+    text-align: center;
+  }
+  @media print {
+    body { font-size: 11pt; }
+    .container { padding: 20px; }
+    .flow-box, .flow-hub, .dash-box { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>Data Pipeline Architecture</h1>
+  <p>External Data Sources &amp; Integration into the Data Studio Hub — GGC Digital Communications</p>
+</header>
+
+<h2><span>1</span> External Data Sources</h2>
+
+<table>
+<thead>
+<tr>
+  <th>Source</th>
+  <th>Data Type</th>
+  <th>Connection Method</th>
+  <th>Refresh Cadence</th>
+  <th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Google Analytics 4 (GA4)</strong></td>
+  <td>Web traffic, user behavior, UTM performance, page flows</td>
+  <td>Native Data Studio connector (GA4 API)</td>
+  <td>Real-time / daily</td>
+  <td><span class="badge badge-live">Live</span></td>
+</tr>
+<tr>
+  <td><strong>Content Management System</strong></td>
+  <td>Page publishes, content types, authoring metrics</td>
+  <td>Data Studio connector or CSV export</td>
+  <td>Daily</td>
+  <td><span class="badge badge-live">Live</span></td>
+</tr>
+<tr>
+  <td><strong>Facebook / Instagram (Meta)</strong></td>
+  <td>Followers, impressions, reach, engagement, Reels performance</td>
+  <td>Native Data Studio connector (Meta Marketing API)</td>
+  <td>Daily</td>
+  <td><span class="badge badge-live">Live</span></td>
+</tr>
+<tr>
+  <td><strong>LinkedIn</strong></td>
+  <td>Followers, impressions, engagement, click-throughs</td>
+  <td>Native Data Studio connector (LinkedIn API)</td>
+  <td>Daily</td>
+  <td><span class="badge badge-live">Live</span></td>
+</tr>
+<tr>
+  <td><strong>TikTok</strong></td>
+  <td>Followers, video views, watch time, engagement rate</td>
+  <td>Native Data Studio connector (TikTok Marketing API)</td>
+  <td>Daily</td>
+  <td><span class="badge badge-live">Live</span></td>
+</tr>
+<tr>
+  <td><strong>YouTube</strong></td>
+  <td>Subscribers, watch time, views, audience retention</td>
+  <td>Native Data Studio connector (YouTube Analytics API)</td>
+  <td>Daily</td>
+  <td><span class="badge badge-live">Live</span></td>
+</tr>
+<tr>
+  <td><strong>Threads</strong></td>
+  <td>Followers, emerging platform metrics</td>
+  <td>Manual export or API (as available)</td>
+  <td>Weekly</td>
+  <td><span class="badge badge-live">Live</span></td>
+</tr>
+<tr>
+  <td><strong>Qlik (USG Enrollment Data)</strong></td>
+  <td>Enrollment, retention, admissions, program metrics</td>
+  <td>Excel spreadsheet upload into Data Studio</td>
+  <td>Manual (semester/term)</td>
+  <td><span class="badge badge-live">Live</span></td>
+</tr>
+<tr>
+  <td><strong>Ad Platforms (Google Ads, Meta Ads)</strong></td>
+  <td>Campaign spend, CPA, impressions, clicks, conversions</td>
+  <td>Native Data Studio connectors (Google Ads API, Meta API)</td>
+  <td>Daily</td>
+  <td><span class="badge badge-live">Live</span></td>
+</tr>
+<tr>
+  <td><strong>Surveys / Community Feedback</strong></td>
+  <td>RSVPs, event feedback, outreach responses</td>
+  <td>Manual CSV import or form integration</td>
+  <td>Per event</td>
+  <td><span class="badge badge-dev">In Development</span></td>
+</tr>
+<tr>
+  <td><strong>Element451 (CRM — Migration)</strong></td>
+  <td>Applicant sourcing, prospect journey, funnel analytics, event metrics</td>
+  <td>Native Data Studio integration (Element451 API)</td>
+  <td>Daily / real-time</td>
+  <td><span class="badge badge-mig">Migration in Progress</span></td>
+</tr>
+</tbody>
+</table>
+
+<h2><span>2</span> Pipeline Architecture</h2>
+
+<div class="flow-diagram">
+
+  <div class="flow-label">External Data Sources</div>
+  <div class="flow-row">
+    <div class="flow-box"><strong>GA4</strong><small>Web analytics</small></div>
+    <div class="flow-box"><strong>CMS / Surveys</strong><small>Content &amp; feedback</small></div>
+    <div class="flow-box"><strong>Social APIs</strong><small>6 channels</small></div>
+    <div class="flow-box"><strong>Qlik / Ads</strong><small>Enrollment &amp; campaigns</small></div>
+    <div class="flow-box"><strong>Element451</strong><small>CRM (in progress)</small></div>
+  </div>
+
+  <div class="flow-arrow"></div>
+
+  <div class="flow-hub">
+    <strong>DATA STUDIO</strong>
+    <small>Centralized Integration Layer</small>
+  </div>
+
+  <div class="flow-arrow"></div>
+
+  <div class="flow-label">Functional Dashboards</div>
+  <div class="dash-row">
+    <div class="dash-box"><strong>Web Services</strong></div>
+    <div class="dash-box"><strong>Media Publications</strong></div>
+    <div class="dash-box"><strong>Social Media</strong></div>
+    <div class="dash-box"><strong>Brand (Ads)</strong></div>
+    <div class="dash-box"><strong>Enrollment &amp; Retention</strong></div>
+  </div>
+
+</div>
+
+<h2><span>3</span> Data Flow Descriptions</h2>
+
+<div class="section-card">
+  <h3>Web Analytics Pipeline</h3>
+  <p>GA4 streams real-time pageview, session, and user-interaction data directly into Data Studio via native connector. UTM parameters on all campaign links tag traffic by source, medium, and campaign. The Web Services dashboard visualizes traffic patterns, top entry pages, and conversion flows — enabling decisions about content optimization, CTA placement, and site structure.</p>
+  <div><span class="pill">GA4 API</span><span class="pill">UTM Tags</span><span class="pill">Real-time</span></div>
+</div>
+
+<div class="section-card">
+  <h3>Social Media Pipeline</h3>
+  <p>Six platform APIs (Facebook, Instagram, LinkedIn, TikTok, YouTube, Threads) feed follower counts, impressions, reach, engagement, and video performance metrics into Data Studio on a daily refresh cycle. Each platform has its own connector; the Social Media dashboard consolidates all six into a single cross-channel view — enabling content-format decisions, posting-schedule optimization, and platform-specific strategy shifts.</p>
+  <div><span class="pill">Meta API</span><span class="pill">LinkedIn API</span><span class="pill">TikTok API</span><span class="pill">YouTube API</span><span class="pill">6 Channels</span></div>
+</div>
+
+<div class="section-card">
+  <h3>Media Publications Pipeline</h3>
+  <p>CMS content data (publish dates, content types, authoring metrics) flows into Data Studio to track publication output and performance. When combined with GA4 page-engagement data, the Media Publications dashboard reveals which stories, topics, and formats drive the most audience attention — guiding editorial calendar priorities and resource allocation.</p>
+  <div><span class="pill">CMS Export</span><span class="pill">GA4 Overlay</span><span class="pill">Daily</span></div>
+</div>
+
+<div class="section-card">
+  <h3>Advertising &amp; Brand Pipeline</h3>
+  <p>Google Ads and Meta Ads APIs push campaign-level spend, cost-per-action, impressions, clicks, and conversion data into Data Studio daily. The Brand (Ads) dashboard maps paid-search vs. paid-social performance, revealing which channels capture high-intent prospects (search) vs. drive top-of-funnel awareness (social) — enabling budget reallocation decisions each campaign cycle.</p>
+  <div><span class="pill">Google Ads API</span><span class="pill">Meta Ads API</span><span class="pill">Daily</span></div>
+</div>
+
+<div class="section-card">
+  <h3>Enrollment &amp; Retention Pipeline</h3>
+  <p>Qlik enrollment data is exported from the USG portal as Excel spreadsheets and uploaded into Data Studio. The Enrollment &amp; Retention dashboard tracks application volumes, admission rates, enrollment by program, and retention comparisons — providing the institutional-outcomes lens that connects marketing activity to student enrollment. This pipeline is currently manual; Element451 will automate it.</p>
+  <div><span class="pill">Qlik Portal</span><span class="pill">Excel Upload</span><span class="pill">Manual</span></div>
+</div>
+
+<div class="section-card">
+  <h3>Element451 CRM Pipeline (In Progress)</h3>
+  <p>Element451 — GGC's incoming AI-native CRM — will connect directly to Data Studio, tracking every prospect interaction from first digital touch through application submission and enrollment. Applicant Sourcing will attribute which campaigns drove actual applications. Event Metrics will measure post-event enrollment conversion. Bolt Insights will enable natural-language queries over the full prospect journey. This closes the gap between engagement dashboards and enrollment outcomes.</p>
+  <div><span class="pill">Element451 API</span><span class="pill">Applicant Sourcing</span><span class="pill">Funnel Analytics</span><span class="pill">Bolt Insights</span></div>
+</div>
+
+<footer>
+  Prepared for GGC Digital Communications Team Retreat &middot; Data Pipeline Architecture &middot; 2025
+</footer>
+
+</div>
+</body>
+</html>
